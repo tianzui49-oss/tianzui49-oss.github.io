@@ -661,6 +661,20 @@ function thsdkRetryAfter(response){
   const seconds=Number(text),ms=Number.isFinite(seconds)?seconds*1000:Date.parse(text)-Date.now();
   return Number.isFinite(ms)?Math.max(0,Math.min(300000,ms)):0;
 }
+// 新中继仅返回 {source,code,rows}；按端点补齐前端契约字段（columns/fetched_at），不改动源数据本身。
+function thsdkNormalize(data,url){
+  try{
+    const u=new URL(url);
+    if(u.hostname==='thsrelay-cywbrwli.manus.space'&&data&&typeof data==='object'&&!Array.isArray(data)){
+      if(!data.fetched_at)data.fetched_at=new Date().toISOString();
+      if(u.pathname==='/api/ticks'&&Array.isArray(data.rows)&&!Array.isArray(data.columns)){
+        const sample=data.rows.find(r=>r&&typeof r==='object');
+        data.columns=sample?Object.keys(sample):['time','price','volume','deal_type','transaction_count'];
+      }
+    }
+  }catch{}
+  return data;
+}
 async function thsdkRead(url,signal){
   const key=String(url),now=Date.now(),previous=thsdkReadHealth.get(key);
   if(signal?.aborted)throw signal.reason||new DOMException('Aborted','AbortError');
@@ -674,6 +688,7 @@ async function thsdkRead(url,signal){
       const reasons={rate_limited:'中转接口限流',source_rate_limited:'数据源限流',source_encode_failed:'数据源编码失败',source_window_mismatch:'数据源返回股票或时间窗口不匹配',relay_busy:'中转服务繁忙',data_source_unavailable:'数据源暂不可用'};
       const error=Error(reasons[data.error]||`行情接口 HTTP ${response.status}`);error.status=response.status;error.sourceCode=data.error;error.retryAfter=thsdkRetryAfter(response);throw error;
     }
+    data=thsdkNormalize(data,key);
     thsdkTrace({resource,stage:'read',ok:true,status:response.status,elapsedMs:Date.now()-started,sourceFetchedAt:data.fetched_at||null,rowCount:Array.isArray(data.rows)?data.rows.length:null});
     thsdkReadHealth.delete(key);return data;
   }catch(error){
