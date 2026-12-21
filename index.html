@@ -649,7 +649,7 @@ function marketPhase(at=new Date()){
   return {open:false,label:m>=690&&m<780?'午间休市':m>=555&&m<570?'开盘集合竞价，09:30开始普通逐笔自动读取':m>=900?'已收盘':'尚未开盘',day};
 }
 
-const THSDK_TICK_API='https://8766-ij8jq9rmvhtw6m9dy95xp-9c8c966c.us2.manus.computer/api/ticks';
+const THSDK_TICK_API='https://thsrelay-cywbrwli.manus.space/api/ticks';
 // 请求失败按资源退避；五档故障不阻断逐笔，不把旧响应冒充新采样。
 const thsdkReadHealth=new Map();
 function thsdkReadUntil(url){return thsdkReadHealth.get(String(url))?.until||0;}
